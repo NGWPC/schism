@@ -16,6 +16,7 @@ module bmischism
   use schism_glbl, only: windx1, windy1, pr1, airt1, shum1
   use schism_glbl, only: windx2, windy2, pr2, airt2, shum2
   use schism_glbl, only: srad, fluxevp, fluxprc, tr_nd, uu2
+  use schism_glbl, only: start_year, start_month, start_day, start_hour
   use schism_glbl, only: dt, rnday, vv2, nvrt,ifile,nc_out, eta2
   use schism_glbl, only: nout_sta, xsta_bmi, ysta_bmi, zsta_bmi, sta_out_gb
   use schism_glbl, only: th_dt2, th_dt3, th_time2, th_time3
@@ -163,21 +164,22 @@ subroutine read_init_config(this, config_file, bmi_status)
   character (len=*), intent(in) :: config_file
   integer, intent(out) :: bmi_status
   !namelist inputs
-  integer :: num_time_steps, time_step_size
-  double precision :: model_start_time, model_end_time
+  integer :: model_start_year, model_start_month, model_start_day, model_start_hour
+  double precision :: model_start_time
   character(len=1000) :: SCHISM_dir
   integer :: SCHISM_NSCRIBES
   !locals
   integer :: rc, fu
   character(len=1000) :: line
   !namelists
-  namelist /test/  model_start_time, model_end_time, num_time_steps, time_step_size, SCHISM_dir, SCHISM_NSCRIBES
+  namelist /schism/  model_start_time, model_start_year, model_start_month, model_start_day, model_start_hour, SCHISM_dir, SCHISM_NSCRIBES
 
   !init values
   model_start_time = -1
-  model_end_time = 0
-  num_time_steps = 0
-  time_step_size = 3600.0
+  model_start_year = -1
+  model_start_month = -1
+  model_start_day = -1
+  model_start_hour = -1
   SCHISM_dir = ''
   SCHISM_NSCRIBES = 0
 
@@ -192,7 +194,7 @@ subroutine read_init_config(this, config_file, bmi_status)
 
   ! Open and read Namelist file.
   open (action='read', file=trim(config_file), iostat=rc, newunit=fu)
-  read (nml=test, iostat=rc, unit=fu)
+  read (nml=schism, iostat=rc, unit=fu)
   if (rc /= 0) then
       backspace(fu)
       read(fu,fmt='(A)') line
@@ -212,23 +214,30 @@ subroutine read_init_config(this, config_file, bmi_status)
 
   !Update the model with all values found in the namelist
   this%model%model_start_time = model_start_time
-  this%model%model_end_time = model_end_time
-  this%model%current_model_time = 0.0
-  this%model%num_time_steps = num_time_steps
-  this%model%time_step_size = time_step_size
+  this%model%model_start_year = model_start_year
+  this%model%model_start_month = model_start_month
+  this%model%model_start_day = model_start_day
+  this%model%model_start_hour = model_start_hour
+  this%model%current_model_time = model_start_time
   this%model%iths = 0
   this%model%ntime = 0
   this%model%SCHISM_dir = SCHISM_dir
   this%model%SCHISM_NSCRIBES = SCHISM_NSCRIBES
 
+  write(stderr, '(a)') 'Error: SCHISM_dir = ' // SCHISM_dir
+  write(stderr, *) 'Error: model_start_hour = ', model_start_hour
+  write(stderr, *) 'Error: model_start_year = ', model_start_year
+  write(stderr, *) 'Error: model_start_month = ', model_start_month
+  write(stderr, *) 'Error: model_start_day = ', model_start_day
+  write(stderr, *) 'Error: model_start_time = ', model_start_time
+
   ! This global variable is a thorn in our side - PBM
-  dt = time_step_size
+  !dt = time_step_size
 
   bmi_status = BMI_SUCCESS
 
   close (fu)
 end subroutine read_init_config
-
 
   ! Get the name of the model.
   function schism_component_name(this, name) result (bmi_status)
@@ -306,6 +315,7 @@ function schism_initialize(this, config_file) result (bmi_status)
 
   integer :: iths, ntime
   integer :: bmi_status
+  character(len = 256) :: param_file
 
   if (len(config_file) > 0) then
      call read_init_config(this, config_file, bmi_status)
@@ -314,24 +324,24 @@ function schism_initialize(this, config_file) result (bmi_status)
      end if
 
      this%model%current_model_time = 0.0
-     if ( this%model%num_time_steps == 0 .and. this%model%model_end_time == 0) then
-        this%model%num_time_steps = 24
-     end if
-     
-     call assert ( this%model%model_end_time /= 0 .or. this%model%num_time_steps /= 0, &
-                   "Both model_end_time and num_time_steps are 0" )
+!     if ( this%model%num_time_steps == 0 .and. this%model%model_end_time == 0) then
+!        this%model%num_time_steps = 24
+!     end if
+!     
+!     call assert ( this%model%model_end_time /= 0 .or. this%model%num_time_steps /= 0, &
+!                   "Both model_end_time and num_time_steps are 0" )
+!
+!     if ( this%model%model_end_time == 0) then
+!        call assert( this%model%num_time_steps /= 0 )
+!        this%model%model_end_time = this%model%current_model_time + (this%model%num_time_steps * this%model%time_step_size)
+!     end if
 
-     if ( this%model%model_end_time == 0) then
-        call assert( this%model%num_time_steps /= 0 )
-        this%model%model_end_time = this%model%current_model_time + (this%model%num_time_steps * this%model%time_step_size)
-     end if
-
-     call assert( this%model%model_end_time /= 0, &
-                  "model_end_time 0 after attempting to compute from num_time_steps" )
+!     call assert( this%model%model_end_time /= 0, &
+!                  "model_end_time 0 after attempting to compute from num_time_steps" )
   
-     if ( this%model%model_end_time /= 0 ) then
-        this%model%num_time_steps = (this%model%model_end_time - this%model%current_model_time) / this%model%time_step_size
-     end if
+!     if ( this%model%model_end_time /= 0 ) then
+!        this%model%num_time_steps = (this%model%model_end_time - this%model%current_model_time) / this%model%time_step_size
+!     end if
 
      ! Specify the number of I/O processes dedicated for SCHISM
      ! based on user choice of serial/parallel execution as well
@@ -362,6 +372,13 @@ function schism_initialize(this, config_file) result (bmi_status)
      endif !task_id
 
 #endif
+
+     !check the start year, month, day and hour
+     call assert ( this%model%model_start_year .eq. start_year &
+                   .or. this%model%model_start_month .eq. start_month &
+                   .or. this%model%model_start_day .eq. start_day &
+                   .or. this%model%model_start_hour .eq. start_hour, &
+                   "Model start date and time are not consistent in namelist.input and param.nml" )
 
 
      ! Assign SCHISM time loop variables to BMI model class
@@ -1627,7 +1644,8 @@ end function schism_finalizer
     double precision, intent(out) :: time
     integer :: bmi_status
 
-    time = this%model%model_end_time
+!    time = this%model%model_end_time
+    time = rnday * 24 * 3600 !days to seconds
     bmi_status = BMI_SUCCESS
   end function schism_end_time
 
@@ -1647,7 +1665,8 @@ end function schism_finalizer
     double precision, intent(out) :: time_step
     integer :: bmi_status
 
-    time_step = this%model%time_step_size
+    !time_step = this%model%time_step_size
+    time_step = dt
     bmi_status = BMI_SUCCESS
   end function schism_time_step
 

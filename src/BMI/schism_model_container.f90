@@ -2,10 +2,11 @@ module schism_model_container
 
   type :: schism_type
       double precision :: model_start_time
-      double precision :: model_end_time
-      integer :: num_time_steps
       double precision :: current_model_time
-      double precision :: time_step_size
+      integer :: model_start_year
+      integer :: model_start_month
+      integer :: model_start_day
+      integer :: model_start_hour
 
       character(len=1000) :: SCHISM_dir
       integer :: SCHISM_NSCRIBES
@@ -33,15 +34,16 @@ module schism_model_container
         type(schism_type), intent(inout) :: model
         double precision, intent(in) :: dt
 
-        if( dt == model%time_step_size) then
-            model%ETA2 = model%ETA2 * 0.5
-            model%Q = 2.0 * model%Q
-            model%LatQ = 0
-        else
-            model%ETA2 = model%ETA2 * dt / model%time_step_size
-            model%UU2 = 0.5 * dt / model%time_step_size
-            model%VV2 = 0.5
-        end if
+        !        This doesn't run the model, why? -ZC
+!        if( dt == model%time_step_size) then
+!            model%ETA2 = model%ETA2 * 0.5
+!            model%Q = 2.0 * model%Q
+!            model%LatQ = 0
+!        else
+!            model%ETA2 = model%ETA2 * dt / model%time_step_size
+!            model%UU2 = 0.5 * dt / model%time_step_size
+!            model%VV2 = 0.5
+!        end if
 
         model%current_model_time = model%current_model_time + dt
 
