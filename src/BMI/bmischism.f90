@@ -224,13 +224,6 @@ subroutine read_init_config(this, config_file, bmi_status)
   this%model%SCHISM_dir = SCHISM_dir
   this%model%SCHISM_NSCRIBES = SCHISM_NSCRIBES
 
-  write(stderr, '(a)') 'Error: SCHISM_dir = ' // SCHISM_dir
-  write(stderr, *) 'Error: model_start_hour = ', model_start_hour
-  write(stderr, *) 'Error: model_start_year = ', model_start_year
-  write(stderr, *) 'Error: model_start_month = ', model_start_month
-  write(stderr, *) 'Error: model_start_day = ', model_start_day
-  write(stderr, *) 'Error: model_start_time = ', model_start_time
-
   ! This global variable is a thorn in our side - PBM
   !dt = time_step_size
 
