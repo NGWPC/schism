@@ -1,0 +1,26 @@
+This is the example build script for BMI,
+
+#!/usr/bin/bash
+
+export PATH=/contrib/software/openmpi/5.0.1/bin:/contrib/software/gcc/8.5.0/bin:$PATH
+
+export FC=/contrib/software/gcc/8.5.0/bin/gfortran 
+export LDFLAGS="-L/contrib/software/gcc/8.5.0/lib64/ -L/contrib/software/hdf5/1.12.3/lib -L/contrib/software/gcc/8.5.0/lib64 -L/contrib/software/openmpi/5.0.1/lib" 
+
+export NETCDF=/contrib/software/netcdf/4.7.4
+export  NetCDF_INCLUDE_DIR=$NETCDF/include
+export  NetCDF_LIBRARIES=$NETCDF/lib
+export  NetCDF_FORTRAN_DIR=$NETCDF
+
+export LD_LIBRARY_PATH=/contrib/software/gcc/8.5.0/lib64:${NETCDF}/lib:${HDF5}/lib:$LD_LIBRARY_PATH
+
+rm -rf ./build
+mkdir ./build
+
+cd ./build
+
+which cmake
+
+cmake -C ../cmake/SCHISM.local.bmi_serial -C ../SCHISM.local.pw.bmi ../src/ 
+make  -j8
+cd ../
